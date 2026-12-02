@@ -11,7 +11,8 @@ COMPONENTS = [
     "terminal/setup.sh", "raycast/install.sh", "rectangle/install.sh",
     "bruno/install.sh", "codex/install.sh", "claude/install.sh", "t3codes/install.sh",
     "datagrip/install.sh", "caskhub/install.sh", "vorssaint/install.sh", "obsidian/install.sh",
-    "brave/install.sh", "spotify/install.sh",
+    "brave/install.sh", "spotify/install.sh", "rust/install.sh", "laravel/install.sh",
+    "zed/install.sh",
 ]
 # Kept in the checkout for running on its own, but not part of the full install.
 STANDALONE = ["leard/install.sh"]

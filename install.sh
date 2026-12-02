@@ -40,6 +40,9 @@ installers=(
   obsidian/install.sh
   brave/install.sh
   spotify/install.sh
+  rust/install.sh
+  laravel/install.sh
+  zed/install.sh
 )
 
 # Catch incomplete checkouts before installing the first component.
