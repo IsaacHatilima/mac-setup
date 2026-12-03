@@ -73,7 +73,7 @@ fi
 
     def test_dry_run_reports_sizes_and_deletes_nothing(self):
         derived = self.make("Library/Developer/Xcode/DerivedData/App-abc", 50_000)
-        modules = self.make("Developer/web/node_modules/react", 50_000)
+        modules = self.make("Development/web/node_modules/react", 50_000)
         npm = self.make(".npm/_cacache/content", 50_000)
 
         result = self.run_clean()
@@ -81,7 +81,7 @@ fi
         self.assert_ok(result)
         self.assertIn("dry run", result.stdout.lower())
         self.assertIn("~/Library/Developer/Xcode/DerivedData", result.stdout)
-        self.assertIn("~/Developer/web/node_modules", result.stdout)
+        self.assertIn("~/Development/web/node_modules", result.stdout)
         self.assertIn("~/.npm/_cacache", result.stdout)
         self.assertIn("--clean", result.stdout)
         for path in (derived, modules, npm):
@@ -113,21 +113,21 @@ fi
         self.assertFalse(archive.exists())
 
     def test_projects_removes_only_recognised_build_artifacts(self):
-        self.touch("Developer/web/package.json", "{}")
-        source = self.touch("Developer/web/src/index.ts", "export {}")
-        modules = self.make("Developer/web/node_modules/a/node_modules/b")
-        next_build = self.make("Developer/web/.next/cache")
-        expo = self.make("Developer/web/.expo/web")
-        self.touch("Developer/api/composer.json", "{}")
-        vendor = self.make("Developer/api/vendor/laravel")
-        app_vendor = self.make("Developer/api/resources/js/vendor")
-        self.touch("Developer/mobile/ios/Podfile")
-        pods = self.make("Developer/mobile/ios/Pods/React")
-        self.touch("Developer/mobile/android/app/build.gradle")
-        gradle_build = self.make("Developer/mobile/android/app/build/outputs")
-        docs_build = self.make("Developer/docs/build")
-        go_vendor = self.make("Developer/goapp/vendor/github.com")
-        git_objects = self.make("Developer/web/.git/node_modules")
+        self.touch("Development/web/package.json", "{}")
+        source = self.touch("Development/web/src/index.ts", "export {}")
+        modules = self.make("Development/web/node_modules/a/node_modules/b")
+        next_build = self.make("Development/web/.next/cache")
+        expo = self.make("Development/web/.expo/web")
+        self.touch("Development/api/composer.json", "{}")
+        vendor = self.make("Development/api/vendor/laravel")
+        app_vendor = self.make("Development/api/resources/js/vendor")
+        self.touch("Development/mobile/ios/Podfile")
+        pods = self.make("Development/mobile/ios/Pods/React")
+        self.touch("Development/mobile/android/app/build.gradle")
+        gradle_build = self.make("Development/mobile/android/app/build/outputs")
+        docs_build = self.make("Development/docs/build")
+        go_vendor = self.make("Development/goapp/vendor/github.com")
+        git_objects = self.make("Development/web/.git/node_modules")
 
         result = self.run_clean("--clean", "--yes", "--only", "projects")
 
@@ -136,15 +136,15 @@ fi
             self.assertFalse(removed.exists(), removed)
         for kept in (source, app_vendor, docs_build, go_vendor, git_objects):
             self.assertTrue(kept.exists(), kept)
-        self.assertEqual(result.stdout.count("~/Developer/web/node_modules"), 1, result.stdout)
+        self.assertEqual(result.stdout.count("~/Development/web/node_modules"), 1, result.stdout)
 
     def test_projects_does_not_follow_symlinked_artifacts(self):
         outside = self.base / "outside"
         outside.mkdir()
         keep = outside / "keep.txt"
         keep.write_text("keep")
-        (self.home / "Developer/web").mkdir(parents=True)
-        link = self.home / "Developer/web/node_modules"
+        (self.home / "Development/web").mkdir(parents=True)
+        link = self.home / "Development/web/node_modules"
         link.symlink_to(outside)
 
         result = self.run_clean("--clean", "--yes", "--only", "projects")
@@ -154,8 +154,8 @@ fi
         self.assertTrue(link.is_symlink())
 
     def test_older_than_keeps_recently_built_artifacts(self):
-        old = self.make("Developer/old/node_modules/a")
-        fresh = self.make("Developer/fresh/node_modules/a")
+        old = self.make("Development/old/node_modules/a")
+        fresh = self.make("Development/fresh/node_modules/a")
         forty_days_ago = time.time() - 40 * 86400
         os.utime(old.parent, (forty_days_ago, forty_days_ago))
 
@@ -170,7 +170,7 @@ fi
         other_modules = other / "app/node_modules/a"
         other_modules.mkdir(parents=True)
         (other_modules / "index.js").write_text("x")
-        default_modules = self.make("Developer/web/node_modules/a")
+        default_modules = self.make("Development/web/node_modules/a")
 
         result = self.run_clean("--clean", "--yes", "--only", "projects", "--root", str(other))
 
@@ -222,7 +222,7 @@ fi
         self.assertIn("~/Library/Caches/com.spotify.client", result.stdout)
 
     def test_declining_confirmation_keeps_everything(self):
-        modules = self.make("Developer/web/node_modules/a")
+        modules = self.make("Development/web/node_modules/a")
 
         result = self.run_clean("--clean", "--only", "projects", stdin="n\n")
 
@@ -231,7 +231,7 @@ fi
         self.assertIn("Skipped", result.stdout)
 
     def test_no_answer_counts_as_declining(self):
-        modules = self.make("Developer/web/node_modules/a")
+        modules = self.make("Development/web/node_modules/a")
 
         result = self.run_clean("--clean", "--only", "projects")
 
@@ -239,7 +239,7 @@ fi
         self.assertTrue(modules.exists())
 
     def test_accepting_confirmation_deletes(self):
-        modules = self.make("Developer/web/node_modules/a")
+        modules = self.make("Development/web/node_modules/a")
 
         result = self.run_clean("--clean", "--only", "projects", stdin="y\n")
 
@@ -270,10 +270,10 @@ fi
                 self.assertIn(message, result.stderr)
 
     def test_newline_in_project_path_never_deletes_the_parent(self):
-        source = self.touch("Developer/realproj/src/main.c", "int main(void) {}")
-        tricky = self.make("Developer/realproj/\nfoo/node_modules/x")
-        sibling_file = self.touch("Developer/keepme/data.txt", "keep")
-        sibling = self.make("Developer/keepme\n/node_modules/x")
+        source = self.touch("Development/realproj/src/main.c", "int main(void) {}")
+        tricky = self.make("Development/realproj/\nfoo/node_modules/x")
+        sibling_file = self.touch("Development/keepme/data.txt", "keep")
+        sibling = self.make("Development/keepme\n/node_modules/x")
 
         result = self.run_clean("--clean", "--yes", "--only", "projects")
 
@@ -316,8 +316,8 @@ fi
         self.assertNotIn("simctl delete", self.calls_made())
 
     def test_removed_total_excludes_items_that_could_not_be_deleted(self):
-        locked = self.make("Developer/web/node_modules/locked", 3 * 1024 * 1024)
-        self.make("Developer/api/node_modules/a")
+        locked = self.make("Development/web/node_modules/locked", 3 * 1024 * 1024)
+        self.make("Development/api/node_modules/a")
         subprocess.run(["chflags", "uchg", str(locked / "blob.bin")], check=True)
         self.addCleanup(subprocess.run, ["chflags", "-R", "nouchg", str(self.home)], check=False)
 

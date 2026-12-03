@@ -84,7 +84,7 @@ proj() {
         --preview-window='right,55%,border-left'
   ) || return 0
   selected=${selected%$'\0'}
-  [[ -n $selected ]] && builtin cd -- "${MACSETUP_PROJECTS_DIR:-$HOME/Developer}/$selected"
+  [[ -n $selected ]] && builtin cd -- "${MACSETUP_PROJECTS_DIR:-$HOME/Development}/$selected"
 }
 
 _macsetup_project_widget() {

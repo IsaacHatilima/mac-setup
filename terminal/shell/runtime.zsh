@@ -5,7 +5,7 @@ source "$_MACSETUP_TERMINAL_DIR/paths.zsh"
 typeset -U path fpath
 path=("$_MACSETUP_BREW_PREFIX/bin" "$_MACSETUP_BREW_PREFIX/sbin" $path)
 fpath=("$_MACSETUP_BREW_PREFIX/share/zsh/site-functions" $fpath)
-export MACSETUP_PROJECTS_DIR=${MACSETUP_PROJECTS_DIR:-$HOME/Developer}
+export MACSETUP_PROJECTS_DIR=${MACSETUP_PROJECTS_DIR:-$HOME/Development}
 
 # A clean Mac needs completion/history; existing shell frameworks keep their setup.
 if (( ! $+functions[compdef] )); then
@@ -29,8 +29,8 @@ source "$_MACSETUP_TERMINAL_DIR/experience.zsh"
 
 # Keep existing versions of these helpers, if the user already has them.
 if (( ! $+functions[dev] && ! $+aliases[dev] )); then
-  dev() { builtin cd -- "${MACSETUP_PROJECTS_DIR:-$HOME/Developer}/${1:-}"; }
-  _macsetup_dev_complete() { _path_files -/ -W "${MACSETUP_PROJECTS_DIR:-$HOME/Developer}"; }
+  dev() { builtin cd -- "${MACSETUP_PROJECTS_DIR:-$HOME/Development}/${1:-}"; }
+  _macsetup_dev_complete() { _path_files -/ -W "${MACSETUP_PROJECTS_DIR:-$HOME/Development}"; }
   compdef _macsetup_dev_complete dev
 fi
 if (( ! $+functions[mkcd] && ! $+aliases[mkcd] )); then

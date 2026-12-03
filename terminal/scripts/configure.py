@@ -97,9 +97,9 @@ def install(args):
         raise RuntimeError("Unknown installer state version.")
     aliases_enabled = args.aliases or (state or {}).get("aliases_enabled", False)
     block = ALIAS_BLOCK if aliases_enabled else BLOCK
-    developer = target / "Developer"
-    if (developer.exists() or developer.is_symlink()) and not developer.is_dir():
-        raise RuntimeError(f"Cannot create Developer folder: {developer} is not a directory.")
+    development = target / "Development"
+    if (development.exists() or development.is_symlink()) and not development.is_dir():
+        raise RuntimeError(f"Cannot create Development folder: {development} is not a directory.")
     # ZDOTDIR is supported for real installs; test installations use their own .zshrc.
     rc = Path(os.environ.get("ZDOTDIR", str(target))) / ".zshrc" if args.live else target / ".zshrc"
     if not rc.is_absolute():
@@ -152,7 +152,7 @@ def install(args):
     for path, data in writes.items():
         status = "unchanged" if read_optional(path) == data else "write (back up existing file)"
         print(f"{status}: {path}")
-    print(f"{'Keep' if developer.is_dir() else 'Create'} developer folder: {developer}")
+    print(f"{'Keep' if development.is_dir() else 'Create'} development folder: {development}")
     print("Optional developer aliases:", "enabled" if aliases_enabled else "not enabled (use --alias)")
     if missing:
         print("Missing dependencies to install:", ", ".join(missing))
@@ -199,11 +199,11 @@ def install(args):
     }
     atomic_write(backup / "transaction.json", json.dumps(new_state, indent=2).encode())
     applied_default = False
-    created_developer = False
+    created_development = False
     try:
-        if not developer.exists():
-            developer.mkdir()
-            created_developer = True
+        if not development.exists():
+            development.mkdir()
+            created_development = True
         for path, data in writes.items():
             atomic_write(path, data, modes[path])
         if change_default:
@@ -223,9 +223,9 @@ def install(args):
         state_path.unlink(missing_ok=True)
         if old_state is not None:
             atomic_write(state_path, old_state)
-        if created_developer:
+        if created_development:
             try:
-                developer.rmdir()
+                development.rmdir()
             except OSError:
                 pass  # Never remove content another process may have added.
         raise

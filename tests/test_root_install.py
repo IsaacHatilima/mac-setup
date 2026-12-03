@@ -16,7 +16,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENTS = [
-    "terminal/setup.sh", "raycast/install.sh", "rectangle/install.sh",
+    "terminal/setup.sh", "development-folder/install.sh", "raycast/install.sh", "rectangle/install.sh",
     "bruno/install.sh", "codex/install.sh",
     "claude/install.sh", "claude-app/install.sh", "t3codes/install.sh",
     "datagrip/install.sh", "caskhub/install.sh", "vorssaint/install.sh", "obsidian/install.sh",
@@ -43,6 +43,8 @@ class RootInstallerTests(unittest.TestCase):
         self.log = self.root / "component-calls"
         self.commands = self.root / "commands"
         self.commands.mkdir()
+        self.home = self.root / "home with spaces"
+        self.home.mkdir()
         self.prefix = self.root / "brew prefix"
         (self.prefix / "bin").mkdir(parents=True)
         self.python = self.prefix / "bin/python3"
@@ -90,6 +92,7 @@ printf '%s\\n' "$0" "$#" "$@" >> "$MACSETUP_TEST_CALLS"
 ''')
             path.chmod(0o755)
         self.env = {**os.environ, "MACSETUP_TEST_CALLS": str(self.log),
+                    "HOME": str(self.home),
                     "PATH": f"{self.commands}:/usr/bin:/bin",
                     "MACSETUP_TEST_PREFIX": str(self.prefix),
                     "MACSETUP_TEST_PYTHON_READY": str(self.python_ready),
@@ -193,6 +196,42 @@ printf '%s\\n' "$0" "$#" "$@" >> "$MACSETUP_TEST_CALLS"
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(self.calls(), [("claude-app/install.sh", [])])
         self.assertIn("Claude desktop app (includes Claude Code)", result.stdout)
+
+    def use_real_folder_component(self):
+        shutil.copy2(ROOT / "development-folder/install.sh", self.root / "development-folder/install.sh")
+        shutil.copy2(ROOT / "scripts/install-common.sh", self.root / "scripts/install-common.sh")
+        # A folder-only selection must not touch Homebrew or require Python.
+        (self.commands / "brew").write_text("#!/bin/sh\nexit 99\n")
+        self.python.unlink()
+
+    def test_checklist_folder_only_uses_current_home_without_packages(self):
+        self.use_real_folder_component()
+        keys = b"\033[B" * (COMPONENTS.index("development-folder/install.sh") + 1) + b" \n"
+        result = self.run_menu(keys, "--alias")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        folder = self.home / "Development"
+        self.assertTrue(folder.is_dir())
+        self.assertIn(str(folder), result.stdout)
+        self.assertEqual(self.calls(), [])
+        self.assertFalse(self.python_ready.exists())
+        self.assertFalse((self.home / "Developer").exists())
+        project = folder / "existing-project.txt"
+        project.write_text("Keep this project.\n")
+        result = self.run_menu(keys)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(project.read_text(), "Keep this project.\n")
+        self.assertFalse(self.python_ready.exists())
+
+    def test_checklist_folder_only_preview_creates_nothing(self):
+        self.use_real_folder_component()
+        keys = b"\033[B" * (COMPONENTS.index("development-folder/install.sh") + 1) + b" \n"
+        result = self.run_menu(keys, "--check")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("development-folder/install.sh", result.stdout)
+        self.assertNotIn("Would ensure Homebrew", result.stdout)
+        self.assertFalse((self.home / "Development").exists())
+        self.assertEqual(self.calls(), [])
+        self.assertFalse(self.python_ready.exists())
 
     def test_checklist_preview_does_not_prepare_python_or_run_components(self):
         result = self.run_menu(b"\033[B \n", "--check", "--alias")

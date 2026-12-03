@@ -26,7 +26,7 @@ brew trust lerd-env/lerd
 Installation prepares the environment. Register each existing project from its own directory:
 
 ```sh
-cd ~/Developer/example-app
+cd ~/Development/example-app
 lerd init
 ```
 

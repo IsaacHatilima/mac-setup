@@ -16,18 +16,21 @@ From the MacSetup project folder:
 
 The first option, **All tools**, is selected by default. Press **Enter** to install everything, or use **Up/Down** to move and **Space** to select individual tools. Selecting an individual tool clears All; selecting All clears the individual selections. The list scrolls to reach every tool. Press **Esc**, **q**, or **Ctrl+C** to cancel without installing anything. An empty selection cannot start installation.
 
+The **Create Development folder (~/Development)** option creates that folder in the current user's home directory and preserves existing contents. Terminal setup uses the same folder for its shortcuts and project navigation. It is included in All tools; selecting it alone creates the folder without installing packages. See the [folder setup documentation](development-folder/README.md).
+
 The checklist runs with the Bash included in macOS, before downloading or installing any dependencies. It requires an interactive terminal. For scripts or redirected input, use `./install --all`. The existing `./install.sh` command still installs everything without opening the menu and supports `--alias` and `--check`; `./install.sh --interactive` opens the same checklist.
 
-Run as your normal user, without `sudo`. After you confirm your selection, the script handles setup in this order:
+Run as your normal user, without `sudo`. If your selection includes tools, the script handles setup in this order:
 
 1. **Homebrew** — installed first through its official installer when missing; an existing installation is reused.
 2. **Python 3.9+** — installed with `brew install python`, checked for upgrades with `brew upgrade python`, or repaired with `brew reinstall python` if the installed version is unusable. Homebrew's directories are added to `PATH` for every component installer.
-3. **Terminal setup, if selected** — installs its remaining dependencies, configures iTerm2 and zsh, and creates `~/Developer`.
-4. **Selected applications and CLIs** — installs or updates only your chosen tools. All tools includes every application and CLI listed below, except the standalone Lerd setup.
+3. **Terminal setup, if selected** — installs its remaining dependencies, configures iTerm2 and zsh, and creates `~/Development`.
+4. **Development folder, if selected** — creates `~/Development` for the current user.
+5. **Selected applications and CLIs** — installs or updates only your chosen tools. All tools includes every application and CLI listed below, except the standalone Lerd setup.
 
 T3 Code includes both its CLI and desktop app. Rust keeps its upstream interactive installation prompt on a fresh install.
 
-`--alias` is passed only to terminal setup when it is selected. The aliases are disabled on a fresh default install and retained on later runs once enabled. The root `--check` prints the selected installation plan without invoking any component, downloading packages, or changing configuration. Homebrew and Python are prepared automatically for any installation; you do not need to select or install them beforehand. Use an individual component's `--check` for its detailed checks.
+`--alias` is passed only to terminal setup when it is selected. The aliases are disabled on a fresh default install and retained on later runs once enabled. The root `--check` prints the selected installation plan without invoking any component, downloading packages, or changing configuration. Homebrew and Python are prepared automatically for tool installations; you do not need to select or install them beforehand. Folder-only setup skips this preparation. Use an individual component's `--check` for its detailed checks.
 
 Each component checks for an existing installation: missing software is installed and existing software is updated. Homebrew casks use `brew upgrade --cask --greedy` so apps with their own updater are checked too. When an app was installed manually and has no Homebrew receipt, the cask installer replaces its app bundle with the current release using `--force`; it does not run an uninstall or remove preferences.
 
@@ -35,7 +38,7 @@ Installation stops if Python setup fails, before any component installer runs, o
 
 ## Terminal
 
-[MacSetup Terminal](terminal/README.md) configures iTerm2 and zsh with three themes, a Git-aware prompt, project navigation, file previews, and history search. Setup creates `~/Developer` for your projects and preserves an existing folder and its contents.
+[MacSetup Terminal](terminal/README.md) configures iTerm2 and zsh with three themes, a Git-aware prompt, project navigation, file previews, and history search. Setup creates `~/Development` for your projects and preserves an existing folder and its contents.
 
 From this project folder, run:
 
@@ -55,7 +58,7 @@ Validate the terminal package:
 
 See the [terminal documentation](terminal/README.md) for dependencies, shortcuts, custom project locations, backups, and uninstall instructions.
 
-The optional `--alias` flag enables the supplied PHP/Laravel, Git, Python, act, and Expo aliases through `.zshrc`, plus `developer` to change directory to `~/Developer`. They are disabled on a fresh default install and retained on later runs once enabled.
+The optional `--alias` flag enables the supplied PHP/Laravel, Git, Python, act, and Expo aliases through `.zshrc`, plus `developer` to change directory to `~/Development`. They are disabled on a fresh default install and retained on later runs once enabled.
 
 ## Lerd
 
