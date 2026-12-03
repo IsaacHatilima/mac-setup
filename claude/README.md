@@ -19,7 +19,9 @@ Run as your normal user, without `sudo`. Homebrew is not required for this modul
 
 An existing native `claude` command is updated with `claude update`. Recognized Homebrew or npm installations are upgraded through their owning package manager. A native installation at `~/.local/bin/claude` is also recognized when that directory is outside your PATH. Rerun this module to install missing software or check an existing installation for updates.
 
-Open a new terminal and run `claude` to finish sign-in. The wrapper does not start Claude Code or change authentication, agent settings, or permissions.
+For native installations, setup adds `~/.local/bin` to zsh's PATH in `${ZDOTDIR:-$HOME}/.zshrc`. This step is safe to rerun and reuses either standard PATH line if already present. The generated line also avoids adding the directory twice when the shell configuration is reloaded. Homebrew and npm installations keep their existing PATH configuration.
+
+Open a new terminal, or run the printed `source` command in your current zsh session, then run `claude` to finish sign-in. Setup does not source your shell configuration itself. The wrapper does not start Claude Code or change authentication, agent settings, or permissions.
 
 Keep the full MacSetup checkout: the installer uses `scripts/install-common.sh`.
 

@@ -88,6 +88,8 @@ else:
                     "MACSETUP_TEST_PREFIX": str(self.prefix),
                     "MACSETUP_TEST_OPERATIONS": str(self.operations),
                     "MACSETUP_TEST_PAYLOAD": '#!/bin/sh\nprintf "installed\\n" > "$MACSETUP_TEST_CONFIGURED"\n'}
+        self.env.pop("ZDOTDIR", None)
+        self.env.pop("T3CODE_INSTALL_BIN_DIR", None)
 
     def executable(self, path, text):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -110,6 +112,107 @@ else:
     def assert_download_removed(self):
         self.assertTrue(self.download_path.exists())
         self.assertFalse(Path(self.download_path.read_text()).exists())
+
+    def run_native_entrypoint(self, module, *args, payload=None):
+        cli = "claude" if module == "claude" else "t3"
+        directory = (self.env.get("T3CODE_INSTALL_BIN_DIR", str(self.home / ".local/bin"))
+                     if cli == "t3" else str(self.home / ".local/bin"))
+        self.env["MACSETUP_TEST_CLI_PATH"] = str(Path(directory) / cli)
+        self.env["MACSETUP_TEST_INSTALL_URL"] = ("https://claude.ai/install.sh" if cli == "claude"
+                                                 else "https://t3.codes/install.sh")
+        self.env["MACSETUP_TEST_PAYLOAD"] = payload if payload is not None else '''#!/bin/sh
+set -eu
+mkdir -p "$(dirname -- "$MACSETUP_TEST_CLI_PATH")"
+printf '#!/bin/sh\\nexit 0\\n' > "$MACSETUP_TEST_CLI_PATH"
+chmod +x "$MACSETUP_TEST_CLI_PATH"
+'''
+        return subprocess.run(["/bin/bash", str(ROOT / module / "install.sh"), *args],
+                              cwd=self.home, env=self.env, capture_output=True, text=True, timeout=10)
+
+    def test_native_entrypoints_share_one_path_setup_and_commands_work_in_zsh(self):
+        rc = self.home / ".zshrc"
+        original = 'printf loaded > "$HOME/shell-was-loaded"'  # No trailing newline.
+        rc.write_text(original)
+        for module in ("claude", "t3codes"):
+            preview = self.run_native_entrypoint(module, "--check")
+            self.assertEqual(preview.returncode, 0, preview.stderr)
+            self.assertIn("Would ensure", preview.stdout)
+            self.assertEqual(rc.read_text(), original)
+            self.assertFalse(self.download_path.exists())
+        for module in ("claude", "t3codes", "claude", "t3codes"):
+            result = self.run_native_entrypoint(module)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            if module == "claude" and not hasattr(self, "path_config"):
+                self.path_config = rc.read_bytes()
+            self.assertEqual(rc.read_bytes(), self.path_config)
+        self.assertFalse((self.home / "shell-was-loaded").exists())
+        shell = subprocess.run(["/bin/zsh", "-f", "-c",
+                                'source "$1"; source "$1"; command -v claude; command -v t3; print -l -- $path',
+                                "path-test", str(rc)], env=self.env, capture_output=True, text=True)
+        self.assertEqual(shell.returncode, 0, shell.stderr)
+        lines = shell.stdout.splitlines()
+        self.assertEqual(lines[:2], [str(self.home / ".local/bin/claude"), str(self.home / ".local/bin/t3")])
+        self.assertEqual(lines[2:].count(str(self.home / ".local/bin")), 1)
+        self.assertEqual((self.home / "shell-was-loaded").read_text(), "loaded")
+
+    def test_existing_standard_path_lines_are_preserved(self):
+        rc = self.home / ".zshrc"
+        for line in ('export PATH="$PATH:$HOME/.local/bin"', 'export PATH="$HOME/.local/bin:$PATH"'):
+            with self.subTest(line=line):
+                rc.write_text(line)
+                result = self.run_native_entrypoint("claude")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(rc.read_text(), line)
+
+    def test_custom_t3_directory_and_zdotdir_preserve_dotfile_symlink(self):
+        directory = self.home / "custom bin's $tools"
+        zdotdir = self.home / "zsh config"
+        zdotdir.mkdir()
+        rc = zdotdir / ".zshrc"
+        dotfile = self.home / "dotfiles.zsh"
+        dotfile.write_text("# personal configuration\n")
+        rc.symlink_to(dotfile)
+        self.env["T3CODE_INSTALL_BIN_DIR"] = str(directory)
+        self.env["ZDOTDIR"] = str(zdotdir)
+        result = self.run_native_entrypoint("t3codes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(rc.is_symlink())
+        self.assertTrue(dotfile.read_text().startswith("# personal configuration\n"))
+        self.assertFalse((self.home / ".zshrc").exists())
+        before = dotfile.read_bytes()
+        result = self.run_native_entrypoint("t3codes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(dotfile.read_bytes(), before)
+        shell = subprocess.run(["/bin/zsh", "-f", "-c", 'source "$1"; source "$1"; command -v t3; print -l -- $path',
+                                "path-test", str(rc)], env=self.env, capture_output=True, text=True)
+        self.assertEqual(shell.returncode, 0, shell.stderr)
+        self.assertEqual(shell.stdout.splitlines()[0], str(directory / "t3"))
+        self.assertEqual(shell.stdout.splitlines()[1:].count(str(directory)), 1)
+
+    def test_failed_native_install_leaves_shell_configuration_unchanged(self):
+        rc = self.home / ".zshrc"
+        rc.write_text("# keep me\n")
+        self.env["MACSETUP_TEST_CURL_FAIL"] = "22"
+        result = self.run_native_entrypoint("claude")
+        self.assertEqual(result.returncode, 22, result.stderr)
+        self.assertEqual(rc.read_text(), "# keep me\n")
+
+    def test_unexpected_native_location_does_not_add_a_broken_path(self):
+        result = self.run_native_entrypoint("claude", payload="#!/bin/sh\nexit 0\n")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Check the upstream install location", result.stderr)
+        self.assertFalse((self.home / ".zshrc").exists())
+
+    def test_homebrew_claude_keeps_priority_over_an_existing_native_copy(self):
+        self.executable(self.prefix / "bin/claude", "#!/bin/sh\nexit 12\n")
+        self.executable(self.home / ".local/bin/claude", "#!/bin/sh\nexit 13\n")
+        (self.receipts / "cask-claude-code").write_text("existing\n")
+        self.env["PATH"] = f"{self.prefix / 'bin'}:{self.env['PATH']}"
+        result = self.run_native_entrypoint("claude")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.operations.read_text(), "upgrade --cask claude-code\n")
+        self.assertFalse((self.home / ".zshrc").exists())
+        self.assertFalse(self.download_path.exists())
 
     def test_cask_preview_leaves_packages_untouched(self):
         result = self.run_cask("--check")
