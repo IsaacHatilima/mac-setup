@@ -53,7 +53,7 @@ import os
 from pathlib import Path
 import sys
 args = sys.argv[1:]
-if "https://example.test/install.sh" not in args:
+if os.environ.get("MACSETUP_TEST_INSTALL_URL", "https://example.test/install.sh") not in args:
     raise SystemExit(8)
 target = Path(args[args.index("-o") + 1])
 Path(os.environ["MACSETUP_TEST_DOWNLOAD_PATH"]).write_text(str(target))
@@ -227,7 +227,8 @@ esac
     def test_cask_entrypoints_upgrade_the_requested_apps(self):
         modules = {"raycast": "raycast", "rectangle": "rectangle", "bruno": "bruno",
                    "datagrip": "datagrip", "caskhub": "caskhub", "vorssaint": "vorssaint",
-                   "obsidian": "obsidian", "brave": "brave-browser", "spotify": "spotify"}
+                   "obsidian": "obsidian", "brave": "brave-browser", "spotify": "spotify",
+                   "zed": "zed"}
         for module, token in modules.items():
             with self.subTest(module=module):
                 (self.receipts / f"cask-{token}").write_text("existing\n")
@@ -236,16 +237,52 @@ esac
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(f"upgrade --cask {token}\n", self.operations.read_text())
 
-    def test_native_codex_and_claude_entrypoints_run_their_updaters(self):
-        for module in ("codex", "claude"):
+    def test_native_cli_entrypoints_run_their_updaters(self):
+        for module, command in (("codex", "codex"), ("claude", "claude"), ("rust", "rustup")):
             with self.subTest(module=module):
-                self.executable(self.bin / module, '#!/bin/sh\n[ "$*" = update ] || exit 12\nprintf updated > "$MACSETUP_TEST_CONFIGURED"\n')
+                self.executable(self.bin / command, '#!/bin/sh\n[ "$*" = update ] || exit 12\nprintf updated > "$MACSETUP_TEST_CONFIGURED"\n')
                 result = subprocess.run(["/bin/bash", str(ROOT / module / "install.sh")],
                                         env=self.env, capture_output=True, text=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(self.configured.read_text(), "updated")
                 self.assertFalse(self.download_path.exists())
                 self.configured.unlink()
+
+    def test_rust_and_laravel_entrypoints_preview_then_run_official_installers(self):
+        self.env["CARGO_HOME"] = str(self.home / ".cargo")
+        self.env["LARAVEL_CLI_INSTALL_DIR"] = str(self.home / ".laravel/bin")
+        for module, url in (("rust", "https://sh.rustup.rs"),
+                            ("laravel", "https://laravel.com/install.sh")):
+            with self.subTest(module=module):
+                self.env["MACSETUP_TEST_INSTALL_URL"] = url
+                command = ["/bin/bash", str(ROOT / module / "install.sh")]
+                result = subprocess.run([*command, "--check"], env=self.env,
+                                        capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(url, result.stdout)
+                self.assertFalse(self.download_path.exists())
+                self.assertFalse(self.configured.exists())
+                result = subprocess.run(command, env=self.env, capture_output=True,
+                                        text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.configured.read_text(), "installed\n")
+                self.assert_download_removed()
+                self.download_path.unlink()
+                self.configured.unlink()
+
+    def test_rust_updates_existing_cargo_installations_outside_path(self):
+        self.env.pop("CARGO_HOME", None)
+        for cargo_home in (self.home / ".cargo", self.home / "custom cargo"):
+            with self.subTest(cargo_home=cargo_home):
+                self.executable(cargo_home / "bin/rustup", '#!/bin/sh\n[ "$*" = update ] || exit 12\nprintf updated > "$MACSETUP_TEST_CONFIGURED"\n')
+                result = subprocess.run(["/bin/bash", str(ROOT / "rust/install.sh")],
+                                        env=self.env, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.configured.read_text(), "updated")
+                self.assertFalse(self.download_path.exists())
+                self.configured.unlink()
+                (cargo_home / "bin/rustup").unlink()
+                self.env["CARGO_HOME"] = str(self.home / "custom cargo")
 
     def test_existing_cli_without_self_update_uses_upstream_installer(self):
         self.executable(self.bin / "macsetup-test-tool", "#!/bin/sh\nexit 12\n")
