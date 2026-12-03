@@ -325,16 +325,16 @@ esac
         self.install()
         self.assertEqual(list(self.target.iterdir()), [])
 
-    def test_install_creates_developer_in_target_home(self):
+    def test_install_creates_development_in_target_home(self):
         self.install()
-        developer = self.target / "Developer"
-        self.assertTrue(developer.is_dir())
+        development = self.target / "Development"
+        self.assertTrue(development.is_dir())
         self.install()
         self.uninstall()
-        self.assertTrue(developer.is_dir())
+        self.assertTrue(development.is_dir())
 
-    def test_existing_developer_projects_are_preserved(self):
-        project = self.target / "Developer/Example Project"
+    def test_existing_development_projects_are_preserved(self):
+        project = self.target / "Development/Example Project"
         project.mkdir(parents=True)
         notes = project / "notes.txt"
         notes.write_text("Keep this project.\n")
@@ -343,12 +343,12 @@ esac
         self.uninstall()
         self.assertEqual(notes.read_text(), "Keep this project.\n")
 
-    def test_developer_file_conflict_fails_before_configuration_changes(self):
-        developer = self.target / "Developer"
-        developer.write_text("A user file.\n")
-        with self.assertRaisesRegex(RuntimeError, "Developer"):
+    def test_development_file_conflict_fails_before_configuration_changes(self):
+        development = self.target / "Development"
+        development.write_text("A user file.\n")
+        with self.assertRaisesRegex(RuntimeError, "Development"):
             self.install()
-        self.assertEqual(developer.read_text(), "A user file.\n")
+        self.assertEqual(development.read_text(), "A user file.\n")
         self.assertFalse(self.config.exists())
         self.assertFalse(self.rc.exists())
 
@@ -385,7 +385,7 @@ esac
         self.assertFalse(self.profile.exists())
         self.assertFalse((self.config / "runtime.zsh").exists())
         self.assertFalse((self.config / "install-state.json").exists())
-        self.assertFalse((self.target / "Developer").exists())
+        self.assertFalse((self.target / "Development").exists())
 
     def test_missing_dependencies_fail_before_changes(self):
         (self.prefix / "bin/fzf").unlink()

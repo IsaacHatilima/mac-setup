@@ -23,7 +23,8 @@ Usage: ./install [--all] [--alias] [--check]
 The checklist starts with All tools selected. Use Up/Down to move, Space to
 toggle tools, Enter to continue, and Esc or q to cancel without changes.
 ./install.sh defaults to installing everything without the checklist.
-After selection, ensures Homebrew and Python 3.9+ are available first.
+Tool installations prepare Homebrew and Python 3.9+ first.
+Selecting only Create Development folder needs no packages.
 Run on macOS as your normal user, without sudo.
 HELP
       exit 0 ;;
@@ -41,6 +42,7 @@ add_component() {
   labels+=("$2")
 }
 add_component terminal/setup.sh 'Terminal setup (iTerm2 and zsh)'
+add_component development-folder/install.sh 'Create Development folder (~/Development)'
 add_component raycast/install.sh 'Raycast'
 add_component rectangle/install.sh 'Rectangle'
 add_component bruno/install.sh 'Bruno'
@@ -162,11 +164,18 @@ run_component() {
   return "$step_result"
 }
 
-if (( check )); then
-  echo 'Would ensure Homebrew is available, then install, upgrade, or repair Homebrew Python 3.9+.'
-  echo 'Would add Homebrew Python to PATH for every component installer.'
-else
-  prepare_python
+needs_packages=0
+for installer in "${installers[@]}"; do
+  if [[ "$installer" != development-folder/install.sh ]]; then needs_packages=1; break; fi
+done
+
+if (( needs_packages )); then
+  if (( check )); then
+    echo 'Would ensure Homebrew is available, then install, upgrade, or repair Homebrew Python 3.9+.'
+    echo 'Would add Homebrew Python to PATH for every component installer.'
+  else
+    prepare_python
+  fi
 fi
 
 for installer in "${installers[@]}"; do
@@ -182,7 +191,9 @@ done
 
 if (( check )); then
   echo 'Preview complete; no installers were run and no changes were made.'
-else
+elif (( needs_packages )); then
   echo
   echo 'MacSetup installation complete. Open a new terminal and finish each app’s own setup.'
+else
+  echo 'MacSetup folder setup complete.'
 fi

@@ -6,7 +6,7 @@ import signal
 import subprocess
 import sys
 
-ROOT = Path(os.environ.get("MACSETUP_PROJECTS_DIR") or str(Path.home() / "Developer")).expanduser()
+ROOT = Path(os.environ.get("MACSETUP_PROJECTS_DIR") or str(Path.home() / "Development")).expanduser()
 MARKERS = (".git", "package.json", "composer.json", "pyproject.toml", "Cargo.toml", "go.mod", "pubspec.yaml")
 SKIP = {"node_modules", "vendor", "dist", "build", "Pods", ".git", ".cache", ".next", ".venv", "venv", "outputs"}
 

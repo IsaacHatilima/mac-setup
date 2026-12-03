@@ -51,7 +51,7 @@ Options:
   --clean             Delete what was found (asks once per category)
   -y, --yes           Do not ask for confirmation
   --only LIST         Comma-separated categories, e.g. --only xcode,projects
-  --root DIR          Project folder to scan, repeatable (default: ~/Developer)
+  --root DIR          Project folder to scan, repeatable (default: ~/Development)
   --older-than DAYS   Only remove project artifacts not rebuilt in the last DAYS days
   --include-archives  Also remove Xcode archives (they hold the dSYMs for crash reports)
   -v, --verbose       List every item instead of the largest 15 per category
@@ -351,7 +351,7 @@ process_category() {
   local category=$1 path kb item total=0 items=() tools tab=$'\t'
   printf '\n== %s ==\n' "$(category_title "$category")"
   if [[ $category == projects && ${#roots[@]} -eq 0 ]]; then
-    printf '   No project folder found. Create ~/Developer or pass --root DIR.\n'
+    printf '   No project folder found. Create ~/Development or pass --root DIR.\n'
     return
   fi
 
@@ -422,7 +422,7 @@ main() {
   [[ $home != / ]] || die "HOME must not be the root folder."
 
   parse_args "$@"
-  if (( ${#roots[@]} == 0 )) && [[ -d $home/Developer ]]; then add_root "$home/Developer"; fi
+  if (( ${#roots[@]} == 0 )) && [[ -d $home/Development ]]; then add_root "$home/Development"; fi
 
   if (( clean )); then
     printf 'Mac cleanup: selected items will be deleted.\n'

@@ -17,7 +17,7 @@ Run as your normal user, without `sudo`. Quit Xcode, Simulator, open apps, and r
 ## Categories
 
 - `xcode` — DerivedData, iOS/watchOS/tvOS/visionOS/macOS DeviceSupport, SwiftUI Previews, Xcode caches, and `xcrun simctl delete unavailable` (only when the full Xcode app is installed).
-- `projects` — scans `~/Developer` (or each `--root DIR`, which must be inside your home folder, outside `~/Library`). Always removes `node_modules`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.parcel-cache`, and `.angular`. Removes `.expo`, `Pods`, `vendor`, `build`, `.gradle`, `target`, and `.dart_tool` only when the project file that creates them sits next to them (`package.json`, `Podfile`, `composer.json`, `build.gradle`, an Xcode project, `Cargo.toml`, or `pubspec.yaml`). `.git` folders are never scanned.
+- `projects` — scans `~/Development` (or each `--root DIR`, which must be inside your home folder, outside `~/Library`). Always removes `node_modules`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.parcel-cache`, and `.angular`. Removes `.expo`, `Pods`, `vendor`, `build`, `.gradle`, `target`, and `.dart_tool` only when the project file that creates them sits next to them (`package.json`, `Podfile`, `composer.json`, `build.gradle`, an Xcode project, `Cargo.toml`, or `pubspec.yaml`). `.git` folders are never scanned.
 - `packages` — npm, pnpm, Yarn, Bun, Composer, pip, uv, CocoaPods, Carthage, Gradle, node-gyp, Go, and Homebrew caches, then `pnpm store prune` and `brew cleanup --prune=all`.
 - `system` — third-party app caches in `~/Library/Caches` and app logs in `~/Library/Logs`.
 

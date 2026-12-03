@@ -12,7 +12,7 @@ Open a terminal and run:
 
 Run this from the MacSetup project folder, or double-click **terminal/Install.command** in Finder. The package can live anywhere. To use another Mac, copy the project and run the same command there. From inside `terminal/`, use `./setup.sh` directly; the commands below assume that directory.
 
-The installer creates `~/Developer` in the current user's home folder and installs or updates its Homebrew dependencies, iTerm2, and the MesloLGS NF fonts. For example, a home folder of `/Users/alex` gets `/Users/alex/Developer`; no username is hardcoded. Existing projects in that folder are preserved. Homebrew's first installation may request your Mac password and Apple's Command Line Tools. Follow those prompts; if macOS requires the tools installation to finish separately, rerun the same script afterward. Run as your normal user, **without `sudo`**.
+The installer creates `~/Development` in the current user's home folder and installs or updates its Homebrew dependencies, iTerm2, and the MesloLGS NF fonts. For example, a home folder of `/Users/alex` gets `/Users/alex/Development`; no username is hardcoded. Existing projects in that folder are preserved. Homebrew's first installation may request your Mac password and Apple's Command Line Tools. Follow those prompts; if macOS requires the tools installation to finish separately, rerun the same script afterward. Run as your normal user, **without `sudo`**.
 
 When setup finishes, open iTerm and choose **Profiles → MacSetup Bordeaux**. Type `desk` for the shortcut guide. Open a new tab to load new settings; existing tabs can run `source ~/.zshrc`.
 
@@ -41,7 +41,7 @@ Enable the supplied Laravel/PHP, Git, Python, act, and Expo shortcuts when insta
 ./terminal/setup.sh --alias          # Install with aliases
 ```
 
-A fresh install without `--alias` leaves this alias set disabled. Once enabled, later setup runs retain it even when you omit the flag. All 36 definitions are in [shell/aliases.zsh](shell/aliases.zsh), including `developer` to change directory to `~/Developer` and the quoted Expo device names exactly as supplied.
+A fresh install without `--alias` leaves this alias set disabled. Once enabled, later setup runs retain it even when you omit the flag. All 36 definitions are in [shell/aliases.zsh](shell/aliases.zsh), including `developer` to change directory to `~/Development` and the quoted Expo device names exactly as supplied.
 
 Setup copies the definitions to `~/.config/macsetup-terminal/aliases.zsh` and adds its loader to the managed `.zshrc` block. These aliases load in any zsh terminal, including Apple Terminal and other iTerm profiles. Open a new shell or run `source ~/.zshrc` to load them after installation. Existing `.zshrc` content outside the managed block is preserved; the optional aliases are defined when that block runs.
 
@@ -51,9 +51,9 @@ The alias file uses the same backups and edit protection as the other managed he
 
 | Command or shortcut | Purpose | Example or behavior |
 | --- | --- | --- |
-| `proj` or **Control+G** | Find a project under `~/Developer` | Browse the indexed projects, including projects you have never visited. Shows folder contents and Git status. Enter changes directory. |
+| `proj` or **Control+G** | Find a project under `~/Development` | Browse the indexed projects, including projects you have never visited. Shows folder contents and Git status. Enter changes directory. |
 | `proj example-app` | Start project search with a query | Type more to filter, then Enter to choose a project. |
-| `dev` | Go straight to `~/Developer` | Your existing version is preserved. A fresh install also supports `dev Example/example-api`. |
+| `dev` | Go straight to `~/Development` | Your existing version is preserved. A fresh install also supports `dev Example/example-api`. |
 | `z api` | Jump to a remembered folder matching `api` | Learns as you visit folders with `cd`, `dev`, or `proj`. Ranking uses frequency and recency. |
 | `z mobile` | Jump to a remembered mobile folder | Visit it once first, for example through `proj`. |
 | `z` | Go home (`~`) | If you are already home, nothing visibly changes. |
@@ -70,7 +70,7 @@ The alias file uses the same backups and edit protection as the other managed he
 
 **`proj` discovers projects. `z` and `zi` remember places you have visited. Control+T searches files.**
 
-`proj` indexes up to three levels under `~/Developer`. It recognizes `.git`, `package.json`, `composer.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, and `pubspec.yaml`. Once it finds a project, it stops descending into that project. Top-level folders without detected projects remain available. Hidden directories, symlinked directories, dependencies, and common build folders are skipped. The list refreshes each time you open it. It is a project picker, not an exhaustive filesystem search.
+`proj` indexes up to three levels under `~/Development`. It recognizes `.git`, `package.json`, `composer.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, and `pubspec.yaml`. Once it finds a project, it stops descending into that project. Top-level folders without detected projects remain available. Hidden directories, symlinked directories, dependencies, and common build folders are skipped. The list refreshes each time you open it. It is a project picker, not an exhaustive filesystem search.
 
 For a different project root, add this **before** the MacSetup Terminal block in your `.zshrc`:
 
@@ -123,7 +123,7 @@ It shows only learned destinations. Open an unvisited project with `proj` first.
 
 Use one of the **MacSetup Bordeaux / Midnight / Paper** profiles and open a new tab. The prompt, pickers, and navigation helpers are scoped to these iTerm profiles. The optional `--alias` shortcuts load in every zsh terminal. An active full-screen program may use the same keys itself; try at the shell prompt.
 
-Setup creates `~/Developer`. On a new machine, the folder may not contain any projects yet. For a different project location, set `MACSETUP_PROJECTS_DIR` before the managed shell block.
+Setup creates `~/Development`. On a new machine, the folder may not contain any projects yet. For a different project location, set `MACSETUP_PROJECTS_DIR` before the managed shell block.
 
 ### Installer stops for local edits or a symlink
 
@@ -141,7 +141,7 @@ Installed files:
 
 - `~/.config/macsetup-terminal/` — prompt/navigation scripts, generated dependency paths, and installation record.
 - `~/.config/macsetup-terminal/aliases.zsh` — optional developer shortcuts, installed only when enabled with `--alias`.
-- `~/Developer/` — created if missing and kept during uninstall, including all projects inside it.
+- `~/Development/` — created if missing and kept during uninstall, including all projects inside it.
 - `~/Library/Application Support/iTerm2/DynamicProfiles/MacSetup-Terminal.json` — the three profiles.
 - `~/.zshrc` — one marked loader block (or the `.zshrc` under `ZDOTDIR`). A loader from the previous package is migrated automatically.
 - `~/.local/share/macsetup-terminal/backups/` — dated, private backups, including a transaction record.
