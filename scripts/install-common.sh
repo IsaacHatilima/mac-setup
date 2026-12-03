@@ -69,6 +69,53 @@ macsetup_install_cask() {
   HOMEBREW_NO_INSTALL_CLEANUP=1 "$MACSETUP_BREW_BIN" "$action" --cask "${options[@]}" "$token"
 }
 
+macsetup_configure_cli_path() {
+  local cli_command="$1" native_path="$2" existing directory rc quoted line configured=0
+  directory="$(dirname -- "$native_path")"
+  rc="${ZDOTDIR:-$HOME}/.zshrc"
+  if (( MACSETUP_CHECK )); then
+    printf 'Would ensure %s is on PATH in %s after a native %s installation.\n' "$directory" "$rc" "$cli_command"
+    return 0
+  fi
+  existing="$(command -v "$cli_command" || true)"
+  # A package-manager installation already on PATH keeps its existing priority.
+  if [[ -n "$existing" && ! "$existing" -ef "$native_path" ]]; then return 0; fi
+  if [[ ! -f "$native_path" || ! -x "$native_path" ]]; then
+    printf 'Cannot configure PATH: %s was not found at %s. Check the upstream install location.\n' "$cli_command" "$native_path" >&2
+    return 1
+  fi
+  if [[ "$directory" != /* || "$directory" == *:* || "$directory" == *$'\n'* ]]; then
+    printf 'Cannot add this install directory to PATH: %s\n' "$directory" >&2
+    return 1
+  fi
+  if [[ -e "$rc" && ! -f "$rc" ]]; then
+    printf 'Expected a regular zsh configuration file: %s\n' "$rc" >&2
+    return 1
+  fi
+  if [[ "$directory" == "$HOME/.local/bin" ]]; then
+    quoted='"$HOME/.local/bin"'
+    # Keep either of the standard PATH lines if the user already added one.
+    if [[ -f "$rc" ]] && /usr/bin/grep -Fxq \
+      -e 'export PATH="$PATH:$HOME/.local/bin"' \
+      -e 'export PATH="$HOME/.local/bin:$PATH"' "$rc"; then configured=1; fi
+  else
+    printf -v quoted '%q' "$directory"
+  fi
+  printf -v line 'case ":$PATH:" in *:%s:*) ;; *) export PATH="${PATH:+$PATH:}"%s ;; esac' "$quoted" "$quoted"
+  if [[ -f "$rc" ]] && /usr/bin/grep -Fxq -- "$line" "$rc"; then configured=1; fi
+  if (( ! configured )); then
+    mkdir -p -- "$(dirname -- "$rc")"
+    # Append without replacing existing shell configuration or a dotfile symlink.
+    printf '\n# MacSetup CLI PATH\n%s\n' "$line" >> "$rc"
+    printf 'Added CLI directory to %s: %s\n' "$rc" "$directory"
+  fi
+  case ":$PATH:" in
+    *:"$directory":*) ;;
+    *) export PATH="${PATH:+$PATH:}$directory" ;;
+  esac
+  printf 'Open a new terminal, or run in your current zsh session: source %q\n' "$rc"
+}
+
 macsetup_install_cli() (
   # A subshell keeps the download cleanup trap local to this installation step.
   label="$1"

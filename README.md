@@ -106,6 +106,8 @@ Run a selected app's installer from the project folder, for example:
 
 Individual Homebrew installers require Homebrew to be installed already; the root `./install.sh` prepares it first. They install or upgrade their configured packages. Existing Codex and Claude CLIs use their update commands; recognized Homebrew/npm installations update through the owning package manager. T3 Code reruns its official CLI installer or updates its npm installation, and updates the desktop cask independently. Rust uses `rustup update` when rustup is already installed; Laravel reruns its official installer. Missing CLIs use fully downloaded upstream scripts. All support `--check`, which never installs or updates software. Run installers as your normal user, without `sudo`, then open each app or CLI to finish its own setup.
 
+Native T3 Code and Claude Code installations also configure zsh's PATH automatically. They share one entry for `~/.local/bin`, respect `ZDOTDIR` and T3's `T3CODE_INSTALL_BIN_DIR`, and avoid duplicate additions on repeat runs. Open a new terminal or run the printed `source` command in your current zsh session afterward.
+
 Keep the full checkout: the new app installers share `scripts/install-common.sh`.
 
 ## Mac Cleaner
