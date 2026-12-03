@@ -13,9 +13,14 @@ From the MacSetup project folder:
 ./install.sh --alias --check
 ```
 
-Run as your normal user, without `sudo`. The script first ensures Homebrew and a working Homebrew Python 3.9+ are available. Missing Python is installed with `brew install python`; a working installation is checked for upgrades with `brew upgrade python`, and an installed but unusable version is repaired with `brew reinstall python`. Its directory is added to `PATH` for every component installer. On a fresh Mac, Homebrew is installed before Python.
+Run as your normal user, without `sudo`. You do not need to install Homebrew beforehand: the script handles setup in this order:
 
-Terminal setup then installs its remaining dependencies and creates `~/Developer`, followed by every application and CLI listed below. T3 Code includes both its CLI and desktop app. Rust keeps its upstream interactive installation prompt on a fresh install.
+1. **Homebrew** — installed first through its official installer when missing; an existing installation is reused.
+2. **Python 3.9+** — installed with `brew install python`, checked for upgrades with `brew upgrade python`, or repaired with `brew reinstall python` if the installed version is unusable. Homebrew's directories are added to `PATH` for every component installer.
+3. **Terminal setup** — installs its remaining dependencies, configures iTerm2 and zsh, and creates `~/Developer`.
+4. **Applications and CLIs** — installs or updates every application and CLI listed below, except the standalone Lerd setup.
+
+T3 Code includes both its CLI and desktop app. Rust keeps its upstream interactive installation prompt on a fresh install.
 
 `--alias` is passed only to terminal setup. The aliases are disabled on a fresh default install and retained on later runs once enabled. The root `--check` prints the installation plan without invoking any component, downloading packages, or changing configuration. Use an individual component's `--check` for its detailed checks.
 
@@ -59,7 +64,7 @@ Lerd is not part of `./install.sh`; run its installer on its own when you need i
 
 ## Raycast
 
-[Raycast setup](raycast/README.md) installs Raycast through Homebrew. Homebrew must already be installed.
+[Raycast setup](raycast/README.md) installs Raycast through Homebrew. Homebrew must already be installed when running this component on its own; `./install.sh` prepares it automatically.
 
 ```sh
 ./raycast/install.sh --check  # Preview the installation
@@ -92,7 +97,7 @@ Run a selected app's installer from the project folder, for example:
 ./rectangle/install.sh          # Install
 ```
 
-The Homebrew installers require Homebrew and install or upgrade their configured packages. Existing Codex and Claude CLIs use their update commands; recognized Homebrew/npm installations update through the owning package manager. T3 Code reruns its official CLI installer or updates its npm installation, and updates the desktop cask independently. Rust uses `rustup update` when rustup is already installed; Laravel reruns its official installer. Missing CLIs use fully downloaded upstream scripts. All support `--check`, which never installs or updates software. Run installers as your normal user, without `sudo`, then open each app or CLI to finish its own setup.
+Individual Homebrew installers require Homebrew to be installed already; the root `./install.sh` prepares it first. They install or upgrade their configured packages. Existing Codex and Claude CLIs use their update commands; recognized Homebrew/npm installations update through the owning package manager. T3 Code reruns its official CLI installer or updates its npm installation, and updates the desktop cask independently. Rust uses `rustup update` when rustup is already installed; Laravel reruns its official installer. Missing CLIs use fully downloaded upstream scripts. All support `--check`, which never installs or updates software. Run installers as your normal user, without `sudo`, then open each app or CLI to finish its own setup.
 
 Keep the full checkout: the new app installers share `scripts/install-common.sh`.
 
