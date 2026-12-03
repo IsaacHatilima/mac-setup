@@ -1,21 +1,29 @@
 #!/bin/bash
-# Prepare Homebrew and Python, then install every MacSetup component.
+# Select tools, prepare Homebrew and Python, then install MacSetup components.
 set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 check=0
 with_aliases=0
+interactive=0
 for arg in "$@"; do
   case "$arg" in
     --check) check=1 ;;
     --alias) with_aliases=1 ;;
+    --interactive) interactive=1 ;;
+    --all) interactive=0 ;;
     -h|--help)
       cat <<'HELP'
-Usage: ./install.sh [--alias] [--check]
-  --alias  Enable the optional developer aliases during terminal setup.
-  --check  Show all steps without running any component installer.
+Usage: ./install [--all] [--alias] [--check]
+       ./install.sh [--interactive] [--alias] [--check]
+  --all          Skip the checklist and select every tool.
+  --interactive  Open the checklist (the default for ./install).
+  --alias        Enable developer aliases if terminal setup is selected.
+  --check        Preview the selected steps without running installers.
 
-Ensures Homebrew and Python 3.9+ are available first, then installs or updates
-terminal setup and all application modules.
+The checklist starts with All tools selected. Use Up/Down to move, Space to
+toggle tools, Enter to continue, and Esc or q to cancel without changes.
+./install.sh defaults to installing everything without the checklist.
+After selection, ensures Homebrew and Python 3.9+ are available first.
 Run on macOS as your normal user, without sudo.
 HELP
       exit 0 ;;
@@ -26,26 +34,51 @@ done
 [[ "$(uname -s)" == Darwin ]] || { echo 'This installer is for macOS.' >&2; exit 1; }
 [[ "$EUID" -ne 0 ]] || { echo 'Run as your normal user, without sudo.' >&2; exit 1; }
 
-installers=(
-  terminal/setup.sh
-  raycast/install.sh
-  rectangle/install.sh
-  bruno/install.sh
-  codex/install.sh
-  claude/install.sh
-  t3codes/install.sh
-  datagrip/install.sh
-  caskhub/install.sh
-  vorssaint/install.sh
-  obsidian/install.sh
-  brave/install.sh
-  spotify/install.sh
-  rust/install.sh
-  laravel/install.sh
-  zed/install.sh
-)
+installers=()
+labels=()
+add_component() {
+  installers+=("$1")
+  labels+=("$2")
+}
+add_component terminal/setup.sh 'Terminal setup (iTerm2 and zsh)'
+add_component raycast/install.sh 'Raycast'
+add_component rectangle/install.sh 'Rectangle'
+add_component bruno/install.sh 'Bruno'
+add_component codex/install.sh 'Codex CLI'
+add_component claude/install.sh 'Claude Code CLI'
+add_component claude-app/install.sh 'Claude desktop app (includes Claude Code)'
+add_component t3codes/install.sh 'T3 Code (CLI and desktop app)'
+add_component datagrip/install.sh 'JetBrains DataGrip'
+add_component caskhub/install.sh 'CaskHub'
+add_component vorssaint/install.sh 'Vorssaint'
+add_component obsidian/install.sh 'Obsidian'
+add_component brave/install.sh 'Brave Browser'
+add_component spotify/install.sh 'Spotify'
+add_component rust/install.sh 'Rust, Cargo, and rustup'
+add_component laravel/install.sh 'Laravel CLI'
+add_component zed/install.sh 'Zed (with editor settings)'
+add_component gh/install.sh 'GitHub CLI'
+add_component ripgrep/install.sh 'ripgrep (rg)'
+add_component fd/install.sh 'fd'
+add_component jq/install.sh 'jq'
+add_component orbstack/install.sh 'OrbStack'
+add_component shottr/install.sh 'Shottr'
+add_component localsend/install.sh 'LocalSend'
+add_component stats/install.sh 'Stats'
 
-# Catch incomplete checkouts before installing the first component.
+if (( interactive )); then
+  source "$ROOT/scripts/select-components.sh"
+  macsetup_select_components "${labels[@]}"
+  selected_installers=()
+  echo 'Selected tools:'
+  for index in "${MACSETUP_SELECTED_INDEXES[@]}"; do
+    selected_installers+=("${installers[index]}")
+    printf '  - %s\n' "${labels[index]}"
+  done
+  installers=("${selected_installers[@]}")
+fi
+
+# Validate the selected components before installing anything.
 for installer in "${installers[@]}"; do
   if [[ ! -f "$ROOT/$installer" || ! -x "$ROOT/$installer" ]]; then
     printf 'Missing or non-executable component installer: %s\n' "$installer" >&2

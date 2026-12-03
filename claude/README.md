@@ -1,4 +1,6 @@
-# Claude Code
+# Claude Code CLI
+
+This module installs the terminal CLI. The [Claude desktop app](../claude-app/README.md), which includes Claude Code's Code tab, is a separate choice beside it in `./install`.
 
 Install the Claude Code CLI on macOS using the official installer:
 
