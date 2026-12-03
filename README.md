@@ -26,7 +26,7 @@ Run as your normal user, without `sudo`. If your selection includes tools, the s
 2. **Python 3.9+** — installed with `brew install python`, checked for upgrades with `brew upgrade python`, or repaired with `brew reinstall python` if the installed version is unusable. Homebrew's directories are added to `PATH` for every component installer.
 3. **Terminal setup, if selected** — installs its remaining dependencies, configures iTerm2 and zsh, and creates `~/Development`.
 4. **Development folder, if selected** — creates `~/Development` for the current user.
-5. **Selected applications and CLIs** — installs or updates only your chosen tools. All tools includes every application and CLI listed below, except the standalone Lerd setup.
+5. **Selected applications and CLIs** — installs or updates only your chosen tools. All tools includes every application and CLI listed below.
 
 T3 Code includes both its CLI and desktop app. Rust keeps its upstream interactive installation prompt on a fresh install.
 
@@ -59,16 +59,6 @@ Validate the terminal package:
 See the [terminal documentation](terminal/README.md) for dependencies, shortcuts, custom project locations, backups, and uninstall instructions.
 
 The optional `--alias` flag enables the supplied PHP/Laravel, Git, Python, act, and Expo aliases through `.zshrc`, plus `developer` to change directory to `~/Development`. They are disabled on a fresh default install and retained on later runs once enabled.
-
-## Lerd
-
-Lerd is not part of `./install.sh`; run its installer on its own when you need it. [Lerd setup](leard/README.md) updates an existing standalone Lerd with `lerd update`, upgrades a Homebrew installation, or installs Lerd through Homebrew when missing. Homebrew installations then run `lerd install` to apply the local environment configuration, including Podman, `.test` DNS, and HTTPS. A fresh installation requires Homebrew.
-
-```sh
-./leard/install.sh --check  # Preview the installation
-./leard/install.sh          # Install and configure
-./leard/verify.sh           # Run isolated installer checks
-```
 
 ## Raycast
 
@@ -133,4 +123,4 @@ Keep the full checkout: the new app installers share `scripts/install-common.sh`
 ./verify.sh
 ```
 
-Runs shell syntax checks, terminal tests, Lerd installer tests, shared app-installer tests, settings-import tests, root-installer orchestration and interactive checklist tests, and Mac Cleaner tests. Package-manager, download, preference-import, and orchestration tests use isolated stand-ins; they do not install applications, change your app settings, or run the real upstream installers.
+Runs shell syntax checks, terminal tests, shared app-installer tests, settings-import tests, root-installer orchestration and interactive checklist tests, and Mac Cleaner tests. Package-manager, download, preference-import, and orchestration tests use isolated stand-ins; they do not install applications, change your app settings, or run the real upstream installers.
