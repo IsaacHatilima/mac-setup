@@ -228,7 +228,9 @@ esac
         modules = {"raycast": "raycast", "rectangle": "rectangle", "bruno": "bruno",
                    "datagrip": "datagrip", "caskhub": "caskhub", "vorssaint": "vorssaint",
                    "obsidian": "obsidian", "brave": "brave-browser", "spotify": "spotify",
-                   "zed": "zed"}
+                   "zed": "zed", "orbstack": "orbstack", "shottr": "shottr",
+                   "localsend": "localsend", "stats": "stats",
+                   "claude-app": "claude"}
         for module, token in modules.items():
             with self.subTest(module=module):
                 (self.receipts / f"cask-{token}").write_text("existing\n")
@@ -236,6 +238,35 @@ esac
                                         env=self.env, capture_output=True, text=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(f"upgrade --cask {token}\n", self.operations.read_text())
+
+    def test_formula_entrypoints_preview_install_then_upgrade(self):
+        for module in ("gh", "ripgrep", "fd", "jq"):
+            with self.subTest(module=module):
+                command = ["/bin/bash", str(ROOT / module / "install.sh")]
+                result = subprocess.run([*command, "--check"], env=self.env,
+                                        capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"brew install --formula {module}", result.stdout)
+                self.assertFalse(self.operations.exists())
+                self.assertFalse((self.receipts / f"formula-{module}").exists())
+
+                result = subprocess.run(command, env=self.env, capture_output=True,
+                                        text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.operations.read_text(), f"install --formula {module}\n")
+
+                result = subprocess.run([*command, "--check"], env=self.env,
+                                        capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"brew upgrade --formula {module}", result.stdout)
+                self.assertEqual(self.operations.read_text(), f"install --formula {module}\n")
+
+                result = subprocess.run(command, env=self.env, capture_output=True,
+                                        text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.operations.read_text(),
+                                 f"install --formula {module}\nupgrade --formula {module}\n")
+                self.operations.unlink()
 
     def test_native_cli_entrypoints_run_their_updaters(self):
         for module, command in (("codex", "codex"), ("claude", "claude"), ("rust", "rustup")):
