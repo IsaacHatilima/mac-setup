@@ -7,5 +7,4 @@ for file in "$ROOT"/install "$ROOT"/install.sh "$ROOT"/*/install.sh "$ROOT"/scri
   /bin/bash -n "$file"
 done
 "$ROOT/terminal/verify.sh"
-"$ROOT/leard/verify.sh"
 PYTHONDONTWRITEBYTECODE=1 "$python_bin" -m unittest discover -s "$ROOT/tests" -v

@@ -25,8 +25,6 @@ COMPONENTS = [
     "jq/install.sh", "orbstack/install.sh", "shottr/install.sh", "localsend/install.sh",
     "stats/install.sh",
 ]
-# Kept in the checkout for running on its own, but not part of the full install.
-STANDALONE = ["leard/install.sh"]
 
 
 class RootInstallerTests(unittest.TestCase):
@@ -80,7 +78,7 @@ case "$*" in
 esac
 ''')
         brew.chmod(0o755)
-        for name in COMPONENTS + STANDALONE:
+        for name in COMPONENTS:
             path = self.root / name
             path.parent.mkdir()
             path.write_text('''#!/bin/bash
@@ -322,26 +320,6 @@ printf '%s\\n' "$0" "$#" "$@" >> "$MACSETUP_TEST_CALLS"
         self.assertEqual([name for name, _ in self.calls()],
                          COMPONENTS[:COMPONENTS.index("bruno/install.sh") + 1])
         self.assertIn("bruno/install.sh", result.stderr)
-
-    def test_lerd_is_not_installed_or_previewed(self):
-        for args in ((), ("--check",)):
-            with self.subTest(args=args):
-                result = self.run_installer(*args)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertNotIn("leard/install.sh", [name for name, _ in self.calls()])
-                self.assertNotIn("leard", result.stdout)
-                self.assertNotIn("Lerd", result.stdout)
-
-    def test_missing_lerd_installer_does_not_stop_installation(self):
-        (self.root / "leard/install.sh").unlink()
-        result = self.run_installer()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual([name for name, _ in self.calls()], COMPONENTS)
-
-    def test_help_does_not_mention_lerd(self):
-        result = self.run_installer("--help")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("Lerd", result.stdout)
 
     def test_missing_python_is_installed_before_any_component(self):
         self.python.unlink()
